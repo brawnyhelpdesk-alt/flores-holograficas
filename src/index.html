@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="author" content="Wilson Brawny">
+<title>Un detalle para ti</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+#gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 39%,#210711 0,#080307 42%,#000 72%);font-family:system-ui,-apple-system,sans-serif}
+#gate[hidden],#collection[hidden]{display:none}
+#access-form{width:min(100%,320px);display:grid;gap:16px;text-align:center}
+.crest{margin:0 auto 14px;width:62px;height:62px;display:grid;place-items:center;border-radius:50%;border:1px solid #c54c7b50;color:#ff9cc4;font-size:28px;box-shadow:0 0 35px #c323681c;font-family:monospace}
+label{font-size:14px;letter-spacing:.13em;color:#edb6cd}
+input{width:100%;background:#110813;border:1px solid #ad6e8b6b;border-radius:12px;padding:15px 16px;font-size:18px;outline:none;color:#fff;text-align:center;letter-spacing:.08em}
+input:focus{border-color:#ff84b5;box-shadow:0 0 0 3px #ff84b527}
+button{width:100%;height:50px;border:0;border-radius:12px;background:linear-gradient(120deg,#b32e68,#e46a95);color:#fff;font-size:16px;font-weight:600;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.58}
+#access-error{font-size:13px;height:22px;color:#ffc1d9;margin:0}
+#collection{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#000}
+iframe{width:100%;height:100%;min-height:0;border:0;background:#000;display:block}
+#flowers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:8px max(11px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(11px,env(safe-area-inset-left));border-top:1px solid #ffffff12;background:linear-gradient(#0b080e,#080609);max-width:620px;width:100%;margin:auto}
+#flowers button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;height:44px;border:1px solid transparent;border-radius:12px;background:transparent;color:#c2b8c5;font-weight:500;font-size:13px;font-family:inherit;letter-spacing:.015em;transition:background .2s,color .2s,border .2s;white-space:nowrap}
+#flowers button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--petal);box-shadow:0 0 7px var(--petal);opacity:.65}
+#flowers button[aria-selected=true]{background:#ffffff0b;border-color:#ffffff1e;color:#fff}
+#flowers button[aria-selected=true]::before{opacity:1}
+#name-toggle{position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:auto;height:38px;padding:0 13px 0 11px;border:1px solid #fff2;background:#120d10d9;color:#ead9e0;border-radius:22px;display:flex;align-items:center;gap:7px;font:500 12px system-ui,sans-serif;box-shadow:0 3px 15px #0005}
+#name-toggle::before{content:"";width:10px;height:13px;border:1px solid #d3b6c3;border-radius:2px 2px 4px 4px;transform:rotate(-24deg);background:transparent}
+#name-toggle[aria-pressed=true]::before{background:#d9baa3;border-color:#e9d3c1;box-shadow:0 0 6px #e5b8ad80}
+#name-toggle:focus-visible{outline:2px solid #ffc0cf}
+#flowers button:focus-visible{outline:2px solid var(--petal)}
+@media(max-width:340px){#flowers{gap:2px;padding-left:5px;padding-right:5px}#flowers button{font-size:12px;gap:4px}}
+
+</style>
+</head>
+<body>
+<div id="gate"><form id="access-form" autocomplete="off"><div class="crest" aria-hidden="true">{♡}</div><label for="access-key">CLAVE</label><input id="access-key" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="••••••••••••"><button type="submit" id="open-gift">Abrir</button><p id="access-error" role="status"></p></form></div>
+<main id="collection" hidden>
+<iframe id="gift" title="Rosa interactiva" allow="fullscreen"></iframe>
+<button type="button" id="name-toggle" aria-label="Mostrar u ocultar nombre" aria-pressed="true">Quitar nombre</button>
+<nav id="flowers" aria-label="Colección de flores" role="tablist">
+<button type="button" role="tab" aria-selected="true" data-flower="rose" style="--petal:#fa69a4">Rosa</button>
+<button type="button" role="tab" aria-selected="false" data-flower="tulip" style="--petal:#ff9cbd">Tulipán</button>
+<button type="button" role="tab" aria-selected="false" data-flower="lily" style="--petal:#be2a4b">Lirio</button>
+<button type="button" role="tab" aria-selected="false" data-flower="sunflower" style="--petal:#ffd34a">Girasol</button>
+</nav>
+</main>
+<script>
+'use strict';
+(()=>{
+ const gate=document.getElementById('gate'),form=document.getElementById('access-form'),field=document.getElementById('access-key'),err=document.getElementById('access-error'),button=document.getElementById('open-gift'),frame=document.getElementById('gift');
+ const collection=document.getElementById('collection'),tabs=[...document.querySelectorAll('#flowers button')];
+ const nameToggle=document.getElementById('name-toggle'),namePrefs={rose:true,tulip:false,lily:false,sunflower:false};
+ try{const saved=JSON.parse(localStorage.getItem('flower-name-preferences')||'{}');for(const flower of Object.keys(namePrefs))if(typeof saved[flower]==='boolean')namePrefs[flower]=saved[flower]}catch{}
+ function syncName(){const visible=namePrefs[current];nameToggle.setAttribute('aria-pressed',String(visible));nameToggle.textContent=visible?'Quitar nombre':'Poner nombre';frame.contentWindow?.postMessage({type:'gift-name',visible},'*')}
+ nameToggle.addEventListener('click',()=>{if(!bundle)return;namePrefs[current]=!namePrefs[current];try{localStorage.setItem('flower-name-preferences',JSON.stringify(namePrefs))}catch{}syncName()});
+ frame.addEventListener('load',()=>{if(bundle)syncName()});
+ let bundle=null,usingFallback=false,encrypted=null,current='rose',preferredMode='webgl';
+ async function decrypt(pass){
+  if(!encrypted){const response=await fetch('gift.bin',{cache:'no-store'});if(!response.ok)throw Error('No se pudo cargar el regalo');encrypted=new Uint8Array(await response.arrayBuffer())}
+  const keyMaterial=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:encrypted.slice(0,16),iterations:240000,hash:'SHA-256'},keyMaterial,{name:'AES-GCM',length:256},false,['decrypt']);
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:encrypted.slice(16,28)},key,encrypted.slice(28));
+  return JSON.parse(new TextDecoder().decode(bytes));
+ }
+ function renderer(mode){usingFallback=mode==='canvas';frame.srcdoc=bundle[current][mode].replace('/*__NAME_STATE__*/','window.giftNameVisible='+String(namePrefs[current])+';');nameToggle.setAttribute('aria-pressed',String(namePrefs[current]));nameToggle.textContent=namePrefs[current]?'Quitar nombre':'Poner nombre'}
+ function choose(id){
+  if(!bundle||!bundle[id])return;
+  current=id;const tab=tabs.find(t=>t.dataset.flower===id);
+  tabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab)));
+  frame.title=tab.textContent+(id==='tulip'||id==='sunflower'?' interactivo':' interactiva');renderer(preferredMode);
+ }
+ tabs.forEach(t=>t.addEventListener('click',()=>{if(current!==t.dataset.flower)choose(t.dataset.flower)}));
+ document.getElementById('flowers').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=tabs.findIndex(t=>t.dataset.flower===current),j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;choose(tabs[j].dataset.flower);tabs[j].focus()});
+ window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data?.type==='rose-fallback'&&bundle&&!usingFallback){preferredMode='canvas';renderer('canvas')}});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();err.textContent='';button.disabled=true;button.textContent='Abriendo…';
+  try{bundle=await decrypt(field.value.trim());field.value='';let test=document.createElement('canvas'),gl=test.getContext('webgl');preferredMode=gl?'webgl':'canvas';if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext();gate.hidden=true;collection.hidden=false;choose('rose')}
+  catch(error){err.textContent=error.name==='OperationError'?'La clave no es correcta.':'No se pudo abrir. Inténtalo de nuevo.';field.select()}
+  finally{button.disabled=false;button.textContent='Abrir'}
+ });
+})();
+</script>
+</body>
+</html>
